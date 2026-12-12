@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
+import EmailVerification from './EmailVerification'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -10,7 +11,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { ArrowLeft, ArrowRight, User, Users, CheckCircle, Eye, EyeOff } from 'lucide-react'
 
 export default function RegisterPage() {
-  const { register, verifyEmail, resendVerification, user, API_BASE } = useAuth()
+  const { register, user, API_BASE } = useAuth()
   const navigate = useNavigate()
   
   const [step, setStep] = useState(1)
@@ -19,7 +20,6 @@ export default function RegisterPage() {
   const [niches, setNiches] = useState([])
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
-  const [verificationCode, setVerificationCode] = useState('')
   const [verificationRequired, setVerificationRequired] = useState(false)
   
   const [formData, setFormData] = useState({
@@ -97,22 +97,6 @@ export default function RegisterPage() {
           : [...prev.mentor_profile.niches, nicheId]
       }
     }))
-  }
-
-  const handleVerifyEmail = async (event) => {
-    event.preventDefault()
-    setLoading(true)
-    const result = await verifyEmail(verificationCode.trim())
-    if (result.success) navigate('/home')
-    else setError(result.error)
-    setLoading(false)
-  }
-
-  const handleResendVerification = async () => {
-    setLoading(true)
-    const result = await resendVerification()
-    if (!result.success) setError(result.error)
-    setLoading(false)
   }
 
   const validateStep = () => {
@@ -220,14 +204,10 @@ export default function RegisterPage() {
           )}
 
           {verificationRequired ? (
-            <div className="space-y-4 rounded-lg border border-blue-200 bg-blue-50 p-4">
-              <h2 className="text-lg font-semibold">Confirme seu e-mail</h2>
-              <p className="text-sm text-gray-700">Enviamos um código aleatório para o seu e-mail. Dentro da plataforma, seu perfil continua anônimo.</p>
-              <Input aria-label="Código de verificação" value={verificationCode} onChange={(e) => setVerificationCode(e.target.value)} placeholder="Código recebido por e-mail" autoComplete="one-time-code" />
-              <Button type="button" className="w-full" onClick={handleVerifyEmail} disabled={loading}>Confirmar código</Button>
-              <Button type="button" variant="outline" className="w-full" onClick={handleResendVerification} disabled={loading}>Reenviar código</Button>
-              <p className="text-xs text-gray-600">O código expira em 10 minutos. A plataforma não armazena o código original.</p>
-            </div>
+            <EmailVerification
+              email={formData.email}
+              onVerified={() => navigate('/home')}
+            />
           ) : (
           <form onSubmit={handleSubmit}>
             {/* Etapa 1: Tipo de usuário */}
