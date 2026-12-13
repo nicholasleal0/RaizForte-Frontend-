@@ -15,8 +15,8 @@ export default function BottomNavigation() {
     { path: '/support', icon: HeartHandshake, label: 'Acolhimento' },
   ]
 
-  // Adicionar item admin se for administrador
-  if (user?.user_type === 'admin') {
+  // Item admin só fora do modo "visualizar como" (papel efetivo admin)
+  if (user?.user_type === 'admin' && !user?.view_as) {
     navItems.push({ path: '/admin', icon: Settings, label: 'Admin' })
   }
 

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -25,7 +26,8 @@ import {
 } from 'lucide-react'
 
 export default function AdminPage() {
-  const { user, API_BASE, apiFetch } = useAuth()
+  const { user, API_BASE, apiFetch, checkAuth } = useAuth()
+  const navigate = useNavigate()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
@@ -39,6 +41,8 @@ export default function AdminPage() {
   // Estados para formulários
   const [newAdminEmail, setNewAdminEmail] = useState('')
   const [newAdminName, setNewAdminName] = useState('')
+  const [newAdminPassword, setNewAdminPassword] = useState('')
+  const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [actionReason, setActionReason] = useState('')
 
@@ -114,6 +118,10 @@ export default function AdminPage() {
       setError('Email é obrigatório')
       return
     }
+    if (newAdminPassword.length < 8) {
+      setError('Defina uma senha inicial de pelo menos 8 caracteres, com maiúscula, minúscula e número')
+      return
+    }
 
     setLoading(true)
     setError('')
@@ -128,16 +136,18 @@ export default function AdminPage() {
         credentials: 'include',
         body: JSON.stringify({
           email: newAdminEmail,
-          display_name: newAdminName || 'Administrador'
+          display_name: newAdminName || 'Administrador',
+          initial_password: newAdminPassword
         })
       })
 
       const data = await response.json()
 
       if (response.ok) {
-        setSuccess(`Administrador criado. Senha temporária: ${data.temporary_password}`)
+        setSuccess('Administrador criado. Passe a senha inicial a ele por um canal seguro e peça a troca no primeiro acesso.')
         setNewAdminEmail('')
         setNewAdminName('')
+        setNewAdminPassword('')
         loadAdmins()
       } else {
         setError(data.error)
@@ -150,8 +160,12 @@ export default function AdminPage() {
   }
 
   const resetPassword = async () => {
-    if (!newPassword) {
-      setError('Nova senha é obrigatória')
+    if (!currentPassword || !newPassword) {
+      setError('Senha atual e nova senha são obrigatórias')
+      return
+    }
+    if (newPassword.length < 8) {
+      setError('A nova senha deve ter pelo menos 8 caracteres, com maiúscula, minúscula e número')
       return
     }
 
@@ -167,6 +181,7 @@ export default function AdminPage() {
         },
         credentials: 'include',
         body: JSON.stringify({
+          current_password: currentPassword,
           new_password: newPassword
         })
       })
@@ -175,6 +190,7 @@ export default function AdminPage() {
 
       if (response.ok) {
         setSuccess('Senha redefinida com sucesso!')
+        setCurrentPassword('')
         setNewPassword('')
       } else {
         setError(data.error)
@@ -206,14 +222,14 @@ export default function AdminPage() {
       const data = await response.json()
 
       if (response.ok) {
-        setSuccess(`Perfil alterado para ${userType}`)
-        // Recarregar a página para atualizar o contexto
-        window.location.reload()
+        // Só visualização (view_as na sessão): o papel real continua admin.
+        await checkAuth()
+        navigate('/home')
       } else {
         setError(data.error)
       }
     } catch {
-      setError('Erro ao alterar perfil')
+      setError('Erro ao ativar a visualização')
     } finally {
       setLoading(false)
     }
@@ -234,8 +250,7 @@ export default function AdminPage() {
 
       if (response.ok) {
         setSuccess('Perfil de administrador restaurado')
-        // Recarregar a página para atualizar o contexto
-        window.location.reload()
+        await checkAuth()
       } else {
         setError(data.error)
       }
@@ -397,7 +412,7 @@ export default function AdminPage() {
               <p className="text-gray-600">
                 Você não tem permissão para acessar esta página.
               </p>
-              {user?.user_type && user.user_type !== 'admin' && (
+              {user?.view_as && (
                 <Button
                   onClick={restoreAdmin}
                   className="mt-4"
@@ -518,6 +533,20 @@ export default function AdminPage() {
                   placeholder="Nome do Administrador"
                 />
               </div>
+              <div>
+                <Label htmlFor="admin-password">Senha inicial</Label>
+                <Input
+                  id="admin-password"
+                  type="password"
+                  value={newAdminPassword}
+                  onChange={(e) => setNewAdminPassword(e.target.value)}
+                  placeholder="Pelo menos 8 caracteres, com maiúscula, minúscula e número"
+                />
+                <p className="text-sm text-gray-500">
+                  Você define a senha inicial e a passa ao novo admin por um
+                  canal seguro. Ela não é exibida de volta pela plataforma.
+                </p>
+              </div>
               <Button onClick={createAdmin} disabled={loading}>
                 <UserPlus className="w-4 h-4 mr-2" />
                 Criar Administrador
@@ -541,7 +570,7 @@ export default function AdminPage() {
                       <Badge variant={admin.is_online ? "default" : "secondary"}>
                         {admin.is_online ? "Online" : "Offline"}
                       </Badge>
-                      {admin.email === 'nicholasleal.nl@gmail.com' && (
+                      {admin.is_principal_admin && (
                         <Badge variant="outline">Principal</Badge>
                       )}
                     </div>
@@ -722,13 +751,23 @@ export default function AdminPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
+                <Label htmlFor="current-password">Senha Atual</Label>
+                <Input
+                  id="current-password"
+                  type="password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  placeholder="Digite sua senha atual"
+                />
+              </div>
+              <div>
                 <Label htmlFor="new-password">Nova Senha</Label>
                 <Input
                   id="new-password"
                   type="password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Digite a nova senha"
+                  placeholder="Pelo menos 8 caracteres, com maiúscula, minúscula e número"
                 />
               </div>
               <Button onClick={resetPassword} disabled={loading}>

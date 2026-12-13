@@ -5,7 +5,7 @@ import BottomNavigation from './BottomNavigation'
 import { Button } from '@/components/ui/button'
 
 export default function Layout() {
-  const { user, loading, logout } = useAuth()
+  const { user, loading, logout, API_BASE, apiFetch, checkAuth } = useAuth()
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -52,8 +52,33 @@ export default function Layout() {
     )
   }
 
+  const restoreAdmin = async () => {
+    try {
+      const response = await apiFetch(`${API_BASE}/admin/restore-admin`, {
+        method: 'POST',
+      })
+      if (response.ok) {
+        await checkAuth()
+        navigate('/admin')
+      }
+    } catch {
+      // Mantém o banner; o admin pode tentar de novo.
+    }
+  }
+
   return (
     <div className="min-h-screen bg-gray-50 pb-16">
+      {user.view_as && (
+        <div className="bg-amber-100 border-b border-amber-300 text-amber-900 px-4 py-2 flex items-center justify-center gap-3 text-sm">
+          <span>
+            Visualizando como {user.view_as === 'mentor' ? 'mentor' : 'jovem'}.
+            Seu papel real continua administrador.
+          </span>
+          <Button type="button" size="sm" variant="outline" onClick={restoreAdmin}>
+            Voltar para admin
+          </Button>
+        </div>
+      )}
       <main className="container mx-auto px-4 py-6">
         <Outlet />
       </main>

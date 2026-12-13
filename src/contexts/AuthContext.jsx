@@ -143,7 +143,7 @@ export function AuthProvider({ children }) {
         body: JSON.stringify({ email })
       })
       const data = await response.json()
-      return response.ok ? { success: true, developmentCode: data.development_code } : { success: false, error: data.error }
+      return response.ok ? { success: true } : { success: false, error: data.error }
     } catch {
       return { success: false, error: 'Erro de conexão' }
     }
