@@ -128,11 +128,51 @@ export function AuthProvider({ children }) {
       if (response.ok) {
         csrfToken.current = null
         setUser(data.user)
-        return { success: true, user: data.user }
+        return {
+          success: true,
+          user: data.user,
+          // Mentorado anônimo: mostrado uma única vez para ele guardar.
+          anonymousRecoveryCode: data.anonymous_recovery_code || null,
+        }
       }
       return { success: false, error: data.error }
     } catch {
       return { success: false, error: 'Erro de conexão' }
+    }
+  }
+
+  const anonymousLogin = async (recoveryCode) => {
+    try {
+      const response = await apiFetch(`${API_BASE}/auth/anonymous-login`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ recovery_code: recoveryCode })
+      })
+      const data = await response.json()
+      if (response.ok) {
+        csrfToken.current = null
+        setUser(data.user)
+        showSuccess('Espaço anônimo reaberto!')
+        return { success: true, user: data.user }
+      }
+      return { success: false, error: data.error || 'Código de recuperação inválido' }
+    } catch {
+      return { success: false, error: 'Erro de conexão. Tente novamente.' }
+    }
+  }
+
+  const generateAnonymousRecoveryCode = async () => {
+    try {
+      const response = await apiFetch(`${API_BASE}/auth/anonymous-recovery-code`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+      })
+      const data = await response.json()
+      if (response.ok) {
+        return { success: true, anonymousRecoveryCode: data.anonymous_recovery_code }
+      }
+      return { success: false, error: data.error }
+    } catch {
+      return { success: false, error: 'Erro de conexão. Tente novamente.' }
     }
   }
 
@@ -173,6 +213,6 @@ export function AuthProvider({ children }) {
     }
   }
 
-  const value = { user, loading, login, register, verifyEmail, resendVerification, logout, changePassword, checkAuth, API_BASE, apiFetch }
+  const value = { user, loading, login, anonymousLogin, generateAnonymousRecoveryCode, register, verifyEmail, resendVerification, logout, changePassword, checkAuth, API_BASE, apiFetch }
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

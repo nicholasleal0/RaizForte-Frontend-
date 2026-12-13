@@ -15,6 +15,7 @@ vi.mock('../../contexts/AuthContext', () => ({
 const auth = {
   user: null,
   login: vi.fn(),
+  anonymousLogin: vi.fn(),
   register: vi.fn(),
   verifyEmail: vi.fn(),
   resendVerification: vi.fn(),
@@ -93,7 +94,67 @@ describe('LoginPage', () => {
   })
 })
 
+describe('Login anônimo', () => {
+  it('código válido reabre o espaço anônimo e navega para /home', async () => {
+    auth.anonymousLogin.mockResolvedValue({
+      success: true,
+      user: { id: 2, is_anonymous: true, anonymous_alias: 'Raiz-ABCD1234' },
+    })
+    const user = userEvent.setup()
+    renderWithHome(<LoginPage />, '/login')
+
+    await user.click(screen.getByRole('button', { name: /entrar sem informar identidade/i }))
+    await user.type(
+      screen.getByLabelText('Código de recuperação anônimo'),
+      'RF-AAAA-BBBB-CCCC-DDDD-EEEE',
+    )
+    await user.click(screen.getByRole('button', { name: /reabrir meu espaço anônimo/i }))
+
+    expect(auth.anonymousLogin).toHaveBeenCalledWith('RF-AAAA-BBBB-CCCC-DDDD-EEEE')
+    expect(await screen.findByText('Página inicial')).toBeInTheDocument()
+  })
+
+  it('código inválido mostra erro genérico e não navega', async () => {
+    auth.anonymousLogin.mockResolvedValue({
+      success: false,
+      error: 'Código de recuperação inválido',
+    })
+    const user = userEvent.setup()
+    renderWithHome(<LoginPage />, '/login')
+
+    await user.click(screen.getByRole('button', { name: /entrar sem informar identidade/i }))
+    await user.type(
+      screen.getByLabelText('Código de recuperação anônimo'),
+      'RF-0000-0000-0000-0000-0000',
+    )
+    await user.click(screen.getByRole('button', { name: /reabrir meu espaço anônimo/i }))
+
+    expect(await screen.findByText('Código de recuperação inválido')).toBeInTheDocument()
+    expect(screen.queryByText('Página inicial')).not.toBeInTheDocument()
+  })
+})
+
 describe('EmailVerification', () => {
+  it('mostra o código de recuperação uma vez e só continua após guardar', async () => {
+    auth.verifyEmail.mockResolvedValue({
+      success: true,
+      user: { id: 2, is_anonymous: true },
+      anonymousRecoveryCode: 'RF-AAAA-BBBB-CCCC-DDDD-EEEE',
+    })
+    const onVerified = vi.fn()
+    const user = userEvent.setup()
+    render(<EmailVerification email="jovem@exemplo.com" onVerified={onVerified} />)
+
+    await user.type(screen.getByLabelText('Código de verificação'), '123456')
+    await user.click(screen.getByRole('button', { name: /confirmar código/i }))
+
+    expect(await screen.findByText('RF-AAAA-BBBB-CCCC-DDDD-EEEE')).toBeInTheDocument()
+    expect(onVerified).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: /guardei meu código/i }))
+    expect(onVerified).toHaveBeenCalledWith({ id: 2, is_anonymous: true })
+  })
+
   it('código inválido mostra erro; reenvio confirma sem revelar cadastro', async () => {
     auth.verifyEmail.mockResolvedValue({ success: false, error: 'Código inválido ou expirado' })
     auth.resendVerification.mockResolvedValue({ success: true })
