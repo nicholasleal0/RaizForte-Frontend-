@@ -60,6 +60,8 @@ export function AuthProvider({ children }) {
       if (response.ok) {
         const data = await response.json()
         setUser(data.user)
+      } else {
+        setUser(null)
       }
     } catch (error) {
       console.error('Erro ao verificar autenticação:', error)
@@ -81,8 +83,8 @@ export function AuthProvider({ children }) {
         showSuccess('Login realizado com sucesso!')
         return { success: true, user: data.user }
       }
-      showError(data.error || 'Erro ao fazer login')
-      return { success: false, error: data.error }
+      if (data.code !== 'email_not_verified') showError(data.error || 'Erro ao fazer login')
+      return { success: false, error: data.error, code: data.code, email: data.email || email }
     } catch {
       showError('Erro de conexão. Tente novamente.')
       return { success: false, error: 'Erro de conexão' }
@@ -98,9 +100,9 @@ export function AuthProvider({ children }) {
       const data = await response.json()
       if (response.ok) {
         csrfToken.current = null
-        setUser(data.user)
-        if (data.needs_approval) showSuccess('Cadastro realizado! Aguarde aprovação do administrador.')
-        else showSuccess('Cadastro realizado com sucesso!')
+        // Sem sessão antes da verificação do e-mail.
+        setUser(null)
+        showSuccess('Cadastro criado! Verifique seu e-mail para continuar.')
         return {
           success: true,
           user: data.user,
@@ -116,14 +118,15 @@ export function AuthProvider({ children }) {
     }
   }
 
-  const verifyEmail = async (code) => {
+  const verifyEmail = async (email, code) => {
     try {
       const response = await apiFetch(`${API_BASE}/auth/verify-email`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code })
+        body: JSON.stringify({ email, code })
       })
       const data = await response.json()
       if (response.ok) {
+        csrfToken.current = null
         setUser(data.user)
         return { success: true, user: data.user }
       }
@@ -133,9 +136,12 @@ export function AuthProvider({ children }) {
     }
   }
 
-  const resendVerification = async () => {
+  const resendVerification = async (email) => {
     try {
-      const response = await apiFetch(`${API_BASE}/auth/resend-verification`, { method: 'POST' })
+      const response = await apiFetch(`${API_BASE}/auth/resend-verification`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+      })
       const data = await response.json()
       return response.ok ? { success: true, developmentCode: data.development_code } : { success: false, error: data.error }
     } catch {

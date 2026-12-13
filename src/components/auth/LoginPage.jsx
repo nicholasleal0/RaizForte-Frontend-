@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
+import EmailVerification from './EmailVerification'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -19,6 +20,7 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   const [recoveryCode, setRecoveryCode] = useState('')
   const [showAnonymousLogin, setShowAnonymousLogin] = useState(false)
+  const [verificationEmail, setVerificationEmail] = useState('')
 
   // Redirecionar se já estiver logado
   useEffect(() => {
@@ -51,6 +53,8 @@ export default function LoginPage() {
       
       if (result.success) {
         navigate('/home')
+      } else if (result.code === 'email_not_verified') {
+        setVerificationEmail(result.email || formData.email)
       } else {
         setError(result.error)
       }
@@ -97,6 +101,13 @@ export default function LoginPage() {
             </div>
           )}
 
+          {verificationEmail ? (
+            <EmailVerification
+              email={verificationEmail}
+              onVerified={() => navigate('/home')}
+            />
+          ) : (
+          <>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <Label htmlFor="email">Email</Label>
@@ -149,6 +160,9 @@ export default function LoginPage() {
               </form>
             )}
           </div>
+
+          </>
+          )}
 
           <div className="mt-6 text-center">
             <p className="text-sm text-gray-600">

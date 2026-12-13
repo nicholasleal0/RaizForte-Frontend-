@@ -2,9 +2,10 @@ import { useEffect } from 'react'
 import { Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import BottomNavigation from './BottomNavigation'
+import { Button } from '@/components/ui/button'
 
 export default function Layout() {
-  const { user, loading } = useAuth()
+  const { user, loading, logout } = useAuth()
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -28,6 +29,27 @@ export default function Layout() {
 
   if (!user) {
     return null
+  }
+
+  if (user.user_type === 'mentor' && !user.mentor_profile?.is_approved) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+        <div className="w-full max-w-md rounded-lg border border-blue-200 bg-white p-6 text-center space-y-4">
+          <div className="w-16 h-16 bg-blue-600 rounded-full flex items-center justify-center mx-auto">
+            <span className="text-white font-bold text-xl">RF</span>
+          </div>
+          <h1 className="text-xl font-semibold text-gray-900">Aguardando aprovação</h1>
+          <p className="text-sm text-gray-600">
+            Sua conta de mentor foi verificada e está aguardando aprovação da
+            equipe. Por segurança, as áreas da plataforma só são liberadas
+            depois da aprovação.
+          </p>
+          <Button type="button" variant="outline" className="w-full" onClick={logout}>
+            Sair
+          </Button>
+        </div>
+      </div>
+    )
   }
 
   return (
