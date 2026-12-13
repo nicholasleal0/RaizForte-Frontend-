@@ -6,10 +6,25 @@ import { Label } from '@/components/ui/label'
 import { useAuth } from '../../contexts/AuthContext'
 
 export default function ProfilePage() {
-  const { user, apiFetch, API_BASE } = useAuth()
+  const { user, apiFetch, API_BASE, generateAnonymousRecoveryCode } = useAuth()
   const [displayName, setDisplayName] = useState(user?.display_name || '')
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(false)
+  const [recoveryCode, setRecoveryCode] = useState('')
+
+  const generateRecoveryCode = async () => {
+    if (!window.confirm('Gerar um novo código de recuperação? O código anterior deixa de funcionar na hora.')) return
+    setLoading(true)
+    setRecoveryCode('')
+    const result = await generateAnonymousRecoveryCode()
+    if (result.success) {
+      setRecoveryCode(result.anonymousRecoveryCode)
+      setMessage('Novo código gerado. Ele aparece só agora: guarde em lugar seguro.')
+    } else {
+      setMessage(result.error || 'Não foi possível gerar o código')
+    }
+    setLoading(false)
+  }
 
   const saveName = async () => {
     setLoading(true)
@@ -58,6 +73,24 @@ export default function ProfilePage() {
               <Button variant="outline" onClick={() => changeExposure(false)} disabled={loading}>Voltar ao anonimato</Button>
             )}
           </div>
+          {user?.user_type === 'young' && user?.is_anonymous && (
+            <div className="space-y-2 rounded-lg border border-gray-200 p-4">
+              <strong className="text-sm">Código de recuperação anônimo</strong>
+              <p className="text-sm text-gray-600">
+                É com ele que você reabre seu espaço sem informar e-mail nem senha.
+                Se perdeu o código ou ele pode ter vazado, gere um novo aqui — o
+                anterior para de funcionar.
+              </p>
+              {recoveryCode && (
+                <p className="rounded bg-green-50 px-4 py-3 text-center font-mono text-lg font-bold tracking-wider">
+                  {recoveryCode}
+                </p>
+              )}
+              <Button variant="outline" onClick={generateRecoveryCode} disabled={loading}>
+                Gerar novo código de recuperação
+              </Button>
+            </div>
+          )}
           {message && <p className="text-sm text-gray-700" role="status">{message}</p>}
         </CardContent>
       </Card>

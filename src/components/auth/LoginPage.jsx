@@ -73,10 +73,15 @@ export default function LoginPage() {
     }
     setLoading(true)
     setError('')
-    const result = await anonymousLogin(recoveryCode.trim())
-    if (result.success) navigate('/home')
-    else setError(result.error)
-    setLoading(false)
+    try {
+      const result = await anonymousLogin(recoveryCode.trim())
+      if (result.success) navigate('/home')
+      else setError(result.error || 'Código de recuperação inválido')
+    } catch {
+      setError('Erro de conexão. Tente novamente.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -153,7 +158,7 @@ export default function LoginPage() {
                   aria-label="Código de recuperação anônimo"
                   value={recoveryCode}
                   onChange={(e) => setRecoveryCode(e.target.value)}
-                  placeholder="Código de recuperação"
+                  placeholder="RF-XXXX-XXXX-XXXX-XXXX-XXXX"
                   autoComplete="off"
                 />
                 <Button type="submit" disabled={loading} className="w-full">Reabrir meu espaço anônimo</Button>
