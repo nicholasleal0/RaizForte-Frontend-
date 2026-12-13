@@ -30,7 +30,7 @@ export default function PairingPage() {
     const response = await apiFetch(`${API_BASE}/pairing/invites`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ recipient_email: email }) })
     const data = await response.json()
     if (response.ok) {
-      setMessage(data.development_code ? `Convite criado para teste. Código: ${data.development_code}` : 'Convite enviado por e-mail. Ele expira em 15 minutos.')
+      setMessage('Convite enviado por e-mail. Ele expira em 15 minutos.')
       setEmail('')
     } else setError(data.error || 'Não foi possível enviar o convite.')
     setLoading(false)

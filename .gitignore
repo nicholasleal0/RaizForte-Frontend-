@@ -1,5 +1,28 @@
+# Dependências e build: gerados no deploy, nunca versionados (Etapa 4)
 node_modules/
 dist/
-.env
-.DS_Store
+dist-ssr/
+*.local
 
+# Ambiente: só o exemplo é versionado
+.env
+.env.*
+!.env.example
+
+# Logs e caches
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.eslintcache
+.vite/
+
+# Editores e sistema operacional
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+coverage/
